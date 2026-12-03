@@ -1,0 +1,170 @@
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+    int height;
+
+    Node(int value) {
+        data = value;
+        left = NULL;
+        right = NULL;
+        height = 1;
+    }
+};
+
+int get_height(Node* node) {
+    if (node == NULL) {
+        return 0;
+    }
+    return node->height;
+}
+
+void update_height(Node* node) {
+    if (node != NULL) {
+        int left_h = get_height(node->left);
+        int right_h = get_height(node->right);
+        node->height = 1 + max(left_h, right_h);
+    }
+}
+
+int get_balance(Node* node) {
+    if (node == NULL) {
+        return 0;
+    }
+    return get_height(node->left) - get_height(node->right);
+}
+
+Node* left_rotate(Node* root) {
+    Node* new_root = root->right;
+    Node* temp = new_root->left;
+
+    new_root->left = root;
+    root->right = temp;
+
+    update_height(root);
+    update_height(new_root);
+
+    return new_root;
+}
+
+Node* right_rotate(Node* root) {
+    Node* new_root = root->left;
+    Node* temp = new_root->right;
+
+    new_root->right = root;
+    root->left = temp;
+
+    update_height(root);
+    update_height(new_root);
+
+    return new_root;
+}
+
+Node* balance_tree(Node* node) {
+    update_height(node);
+
+    int balance = get_balance(node);
+
+    if (balance > 1 && get_balance(node->left) >= 0) {
+        return right_rotate(node);
+    }
+
+    if (balance > 1 && get_balance(node->left) < 0) {
+        node->left = left_rotate(node->left);
+        return right_rotate(node);
+    }
+
+    if (balance < -1 && get_balance(node->right) <= 0) {
+        return left_rotate(node);
+    }
+
+    if (balance < -1 && get_balance(node->right) > 0) {
+        node->right = right_rotate(node->right);
+        return left_rotate(node);
+    }
+
+    return node;
+}
+
+Node* insert(Node* node, int value) {
+    if (node == NULL) {
+        return new Node(value);
+    }
+
+    if (value < node->data) {
+        node->left = insert(node->left, value);
+    } 
+    else if (value > node->data) {
+        node->right = insert(node->right, value);
+    } 
+    else {
+        return node;
+    }
+
+    return balance_tree(node);
+}
+
+Node* find_min_node(Node* node) {
+    Node* current = node;
+    while (current->left != NULL) {
+        current = current->left;
+    }
+    return current;
+}
+
+Node* delete_node(Node* root, int value) {
+    if (root == NULL) {
+        return NULL;
+    }
+
+    if (value < root->data) {
+        root->left = delete_node(root->left, value);
+    } 
+    else if (value > root->data) {
+        root->right = delete_node(root->right, value);
+    } 
+    else {
+        if (root->left == NULL && root->right == NULL) {
+            delete root;
+            return NULL;
+        }
+        else if (root->left == NULL) {
+            Node* temp = root->right;
+            delete root;
+            return temp;
+        } 
+        else if (root->right == NULL) {
+            Node* temp = root->left;
+            delete root;
+            return temp;
+        }
+        else {
+            Node* successor = find_min_node(root->right);
+            root->data = successor->data;
+            root->right = delete_node(root->right, successor->data);
+        }
+    }
+
+    return balance_tree(root);
+}
+
+bool search(Node* node, int value) {
+    if (node == NULL) {
+        return false;
+    }
+    if (node->data == value) {
+        return true;
+    }
+    if (value < node->data) {
+        return search(node->left, value);
+    }
+    return search(node->right, value);
+}
+
+void inorder(Node* root) {
+    if (root != NULL) {
+        inorder(root->left);
+        cout << root->data << " ";
+        inorder(root->right);
+    }
+}
